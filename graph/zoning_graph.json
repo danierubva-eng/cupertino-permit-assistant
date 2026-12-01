@@ -1,0 +1,55 @@
+{
+    "districts": {
+        "R1": {
+            "type": "base_zone",
+            "name": "Residential Single-Family",
+            "rules": {
+                "max_building_height_ft": 30.0,
+                "min_lot_area_sqft": 6000.0,
+                "front_setback_ft": 20.0,
+                "side_setback_ft": 5.0,
+                "rear_setback_ft": 20.0,
+                "max_lot_coverage_percent": 40.0
+            },
+            "citations": {
+                "max_building_height_ft": "\u00a7 19.28.060(A)",
+                "front_setback_ft": "\u00a7 19.28.060(B)",
+                "side_setback_ft": "\u00a7 19.28.060(B)",
+                "rear_setback_ft": "\u00a7 19.28.060(B)",
+                "max_lot_coverage_percent": "\u00a7 19.28.060(C)"
+            }
+        }
+    },
+    "overlays": {
+        "Hillside_Overlay": {
+            "type": "overlay",
+            "name": "Hillside Design Overlay District",
+            "modifications": {
+                "front_setback_ft": {
+                    "action": "add",
+                    "value": 10.0
+                },
+                "max_building_height_ft": {
+                    "action": "min_limit",
+                    "value": 25.0
+                }
+            },
+            "citations": {
+                "front_setback_ft": "\u00a7 19.104.050(B)",
+                "max_building_height_ft": "\u00a7 19.104.050(D)"
+            }
+        }
+    },
+    "specific_plans": {
+        "Heart_of_the_City": {
+            "type": "specific_plan",
+            "name": "Heart of the City Specific Plan Area",
+            "overrides": {
+                "max_building_height_ft": 45.0
+            },
+            "citations": {
+                "max_building_height_ft": "Heart of the City Specific Plan \u00a7 3.2"
+            }
+        }
+    }
+}
