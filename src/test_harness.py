@@ -18,13 +18,13 @@ def run_integration_test():
     evaluation = evaluate_proposal(proposal, envelope)
     assert evaluation['front_setback_ft']['passed'] is False, "Setback check logic error."
     assert evaluation['max_building_height_ft']['passed'] is True, "Specific Plan height override logic error."
-    print("✅ Rule Resolution and Override Logic Passes Unit Tests!")
+    print("Rule Resolution and Override Logic Passes Unit Tests!")
 
     print("\n--- STEP 2: VERIFYING LOCAL RAG ENGINE ---")
     rag = CupertinoRAG()
     matches = rag.retrieve_precedents("Stevens Creek", k=1)
     assert len(matches) > 0, "RAG failed to retrieve index documents."
-    print(f"✅ RAG retrieval matches successfully. Nearest Precedent: {matches[0][0].metadata['source']}")
+    print(f"RAG retrieval matches successfully. Nearest Precedent: {matches[0][0].metadata['source']}")
 
 if __name__ == '__main__':
     run_integration_test()
