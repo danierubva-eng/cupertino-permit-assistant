@@ -4,7 +4,7 @@ from src.compliance_agent import CupertinoComplianceAgent
 
 st.set_page_config(page_title="Cupertino Zoning Compliance Assistant", layout="wide")
 
-st.title("🌲 Cupertino Permit Compliance Assistant")
+st.title("Cupertino Permit Compliance Assistant")
 st.subheader("Deterministic Rule Graph + Semantic Policy RAG Hybrid Engine")
 
 # Initialize Agent
