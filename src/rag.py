@@ -1,27 +1,44 @@
 import os
-from typing import List, Dict, Any
-import fitz  # PyMuPDF
-from langchain_community.embeddings import HuggingFaceEmbeddings
-from langchain_community.vectorstores import FAISS
-from langchain_core.documents import Document
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+from functools import lru_cache
+from typing import List
+
+
+@lru_cache(maxsize=1)
+def _load_embeddings():
+    from langchain_community.embeddings import HuggingFaceEmbeddings
+
+    return HuggingFaceEmbeddings(
+        model_name='sentence-transformers/all-MiniLM-L6-v2',
+        encode_kwargs={'normalize_embeddings': True}
+    )
+
 
 class CupertinoRAG:
     def __init__(self, vectorstore_dir: str = 'data/vectorstore'):
         self.vectorstore_dir = vectorstore_dir
-        self.embeddings = HuggingFaceEmbeddings(
-            model_name='sentence-transformers/all-MiniLM-L6-v2',
-            encode_kwargs={'normalize_embeddings': True}
-        )
-        self.text_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=800,
-            chunk_overlap=80,
-            separators=["\n\n", "\n", ". ", " "]
-        )
         self.vectorstore = None
+        self._text_splitter = None
+
+    @property
+    def embeddings(self):
+        return _load_embeddings()
+
+    @property
+    def text_splitter(self):
+        if self._text_splitter is None:
+            from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+            self._text_splitter = RecursiveCharacterTextSplitter(
+                chunk_size=800,
+                chunk_overlap=80,
+                separators=["\n\n", "\n", ". ", " "]
+            )
+        return self._text_splitter
 
     def extract_text_from_pdf(self, file_path: str) -> str:
         """Extracts all text from a PDF file using PyMuPDF."""
+        import fitz
+
         text = ""
         with fitz.open(file_path) as doc:
             for page in doc:
@@ -48,6 +65,9 @@ class CupertinoRAG:
             self.ingest_raw_texts(documents_dict)
 
     def ingest_raw_texts(self, documents_dict: List[dict]):
+        from langchain_community.vectorstores import FAISS
+        from langchain_core.documents import Document
+
         langchain_docs = []
         for doc in documents_dict:
             chunks = self.text_splitter.split_text(doc['text'])
@@ -61,13 +81,17 @@ class CupertinoRAG:
         print(f"Successfully built and saved vector database to: {self.vectorstore_dir}")
 
     def retrieve_precedents(self, query: str, k: int = 3):
-        if not self.vectorstore:
+        if self.vectorstore is None:
             if os.path.exists(self.vectorstore_dir):
+                from langchain_community.vectorstores import FAISS
+
                 self.vectorstore = FAISS.load_local(
                     self.vectorstore_dir,
                     self.embeddings,
                     allow_dangerous_deserialization=True
                 )
             else:
-                raise RuntimeError("Vector database does not exist.")
+                raise FileNotFoundError(
+                    f"Vector database does not exist: {self.vectorstore_dir}"
+                )
         return self.vectorstore.similarity_search_with_score(query, k=k)

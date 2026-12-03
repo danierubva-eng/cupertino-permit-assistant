@@ -1,11 +1,21 @@
 import json
+from functools import lru_cache
+from pathlib import Path
 from typing import Dict, Any, List
 
-def load_zoning_graph(filepath: str = 'graph/zoning_graph.json') -> Dict[str, Any]:
-    with open(filepath, 'r', encoding='utf-8') as f:
+DEFAULT_GRAPH_PATH = Path(__file__).resolve().parent.parent / "graph" / "zoning_graph.json"
+
+
+@lru_cache(maxsize=8)
+def load_zoning_graph(filepath: str = str(DEFAULT_GRAPH_PATH)) -> Dict[str, Any]:
+    path = Path(filepath)
+    if not path.is_absolute():
+        path = DEFAULT_GRAPH_PATH.parent.parent / path
+    with path.open('r', encoding='utf-8') as f:
         return json.load(f)
 
-def resolve_envelope_rules(district_code: str, overlays: List[str] = None, specific_plans: List[str] = None, graph_filepath: str = 'graph/zoning_graph.json') -> Dict[str, Any]:
+
+def resolve_envelope_rules(district_code: str, overlays: List[str] = None, specific_plans: List[str] = None, graph_filepath: str = str(DEFAULT_GRAPH_PATH)) -> Dict[str, Any]:
     graph = load_zoning_graph(graph_filepath)
     if district_code not in graph["districts"]:
         raise ValueError(f"District {district_code} not found in the zoning graph.")

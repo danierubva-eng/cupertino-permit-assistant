@@ -1,0 +1,9 @@
+# Kaggle notebook stack; install inside the notebook environment, not the app venv.
+transformers==4.51.3
+datasets==3.4.1
+huggingface_hub==0.30.2
+faiss-cpu==1.16.0
+sentencepiece==0.2.0
+PyMuPDF==1.25.3
+zstandard==0.23.0
+safetensors>=0.5.3

@@ -1,0 +1,6 @@
+# Optional stack for local Transformers inference.
+# Install a PyTorch build compatible with the target CUDA runtime separately:
+# https://pytorch.org/get-started/locally/
+transformers==4.51.3
+huggingface_hub==0.30.2
+sentencepiece==0.2.0

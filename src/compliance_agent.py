@@ -1,22 +1,60 @@
 import json
 from typing import Dict, Any, List
-from google import genai
-from google.colab import userdata
 
 from src.resolve_envelope import resolve_envelope_rules, evaluate_proposal
 from src.rag import CupertinoRAG
+from src.local_model import generate_report
 
 class CupertinoComplianceAgent:
     def __init__(self, vectorstore_dir: str = 'data/vectorstore'):
         self.rag_engine = CupertinoRAG(vectorstore_dir=vectorstore_dir)
 
-        # Initialize GenAI Client securely using Google Colab Secrets
-        try:
-            api_key = userdata.get('GOOGLE_API_KEY')
-            self.client = genai.Client(api_key=api_key)
-        except Exception:
-            self.client = None
-            print("WARNING: GOOGLE_API_KEY secret not found in Google Colab Secrets. LLM generation will be unavailable.")
+    @staticmethod
+    def _format_local_report(
+        math_results: Dict[str, Any],
+        reason: str,
+        precedent_error: str = None
+    ) -> str:
+        rows = [
+            "| Parameter | Status | Allowable | Proposed | Legal Citation |",
+            "|---|---|---:|---:|---|"
+        ]
+        failures = []
+        for param, result in math_results.items():
+            status = "PASS" if result['passed'] else "FAIL"
+            rows.append(
+                f"| {param} | {status} | {result['allowed_limit']} "
+                f"| {result['proposed']} | {result['citation']} |"
+            )
+            if not result['passed']:
+                failures.append(
+                    f"- **{param}** fails: proposed {result['proposed']} "
+                    f"{result['comparison']} allowable {result['allowed_limit']}."
+                )
+
+        if not math_results:
+            rows.append("| No evaluated parameters | N/A | N/A | N/A | N/A |")
+
+        report = [
+            "# Zoning Compliance Audit",
+            f"> Deterministic-only report. Local model unavailable: {reason}",
+            "",
+            "## Executive summary",
+            *rows,
+            "",
+            "## Findings",
+            *(failures or ["No zoning-rule failures were identified in the submitted parameters."]),
+        ]
+        if precedent_error:
+            report.extend([
+                "",
+                f"> Precedent retrieval is unavailable: {precedent_error}"
+            ])
+        report.extend([
+            "",
+            "This report reflects only the rules and citations currently present in the zoning graph."
+        ])
+        return "\n".join(report)
 
     def run_compliance_audit(self,
                              district_code: str,
@@ -35,13 +73,16 @@ class CupertinoComplianceAgent:
         try:
             retrieved_docs = self.rag_engine.retrieve_precedents(query_keywords, k=2)
             precedent_context = "\n".join([
-                f"[Precedent Source: {doc.metadata['source']}]\n{doc.page_content}"
+                f"[Precedent Source: {doc.metadata.get('source', 'Unknown')}]\n{doc.page_content}"
                 for doc, _ in retrieved_docs
             ])
         except Exception as e:
             precedent_context = f"No historical precedent index loaded yet or error encountered: {str(e)}"
+            precedent_error = str(e)
+        else:
+            precedent_error = None
 
-        # 3. Create Grounded Prompt representing the Core Rule-Graph Engine outputs (Using escaped triple single-quotes)
+        # 3. Create a grounded prompt from the deterministic rule-graph results.
         prompt = f'''You are the Cupertino Permit Compliance Assistant. Generate a structured zoning audit report based on verified calculations and qualitative planning precedents.
 
 === MATHEMATICAL RULES EVALUATION ===
@@ -57,15 +98,12 @@ Construct a professional compliance report for the applicant:
 3. Keep the mathematical rules as absolute facts; do not hallucinate or alter any numeric limits.
 '''
 
-        # 4. Generate Audit Report utilizing Gemini
-        if not self.client:
-            return f"[Mock Report Mode - No API Key Provided]\n\nPROMPT CONTENT SENT TO ENGINE:\n{prompt}"
-
+        # 4. Generate the report locally with the merged Deletion-Tuned model.
         try:
-            response = self.client.models.generate_content(
-                model='gemini-2.5-flash-lite',
-                contents=prompt,
-            )
-            return response.text
+            return generate_report(prompt)
         except Exception as e:
-            return f"Error generating report with Gemini: {str(e)}\n\nPrompt:\n{prompt}"
+            return self._format_local_report(
+                math_results,
+                str(e),
+                precedent_error
+            )

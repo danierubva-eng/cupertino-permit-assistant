@@ -5,7 +5,7 @@ from src.compliance_agent import CupertinoComplianceAgent
 st.set_page_config(page_title="Cupertino Zoning Compliance Assistant", layout="wide")
 
 st.title("Cupertino Permit Compliance Assistant")
-st.subheader("Deterministic Rule Graph + Semantic Policy RAG Hybrid Engine")
+st.subheader("Deterministic Zoning Rules + Local Deletion-Tuned Model")
 
 # Initialize Agent
 @st.cache_resource
@@ -48,7 +48,7 @@ with col2:
             "max_lot_coverage_percent": coverage
         }
 
-        with st.spinner("Processing zoning graph and retrieving precedents..."):
+        with st.spinner("Checking zoning rules, retrieving precedents, and running the local model..."):
             report = agent.run_compliance_audit(
                 district_code=district,
                 proposal=proposal,
